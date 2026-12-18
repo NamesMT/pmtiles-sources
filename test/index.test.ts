@@ -76,3 +76,30 @@ it('skips body conversion when a request is cancelled during the read', async ()
   await expect(result).rejects.toBe(reason)
   expect(convert).not.toHaveBeenCalled()
 })
+
+it.each(['Wed, 21 Oct 2015 07:28:00 GMT', new Date('2015-10-21T07:28:00Z')])('preserves Expires from storage (%s)', async (Expires) => {
+  const source = storage(vi.fn().mockResolvedValue({ Body: new Uint8Array(2), ContentRange: 'bytes 0-1/2', Expires }))
+  expect((await source.getBytes(0, 16384)).expires).toBe('Wed, 21 Oct 2015 07:28:00 GMT')
+})
+
+it('rejects stale bytes if storage ignores IfMatch', async () => {
+  const source = storage(vi.fn().mockResolvedValue({ Body: new Uint8Array(1), ETag: 'v2' }))
+  await expect(source.getBytes(0, 1, undefined, 'v1')).rejects.toBeInstanceOf(EtagMismatch)
+})
+
+it.each([
+  [undefined, 5],
+  ['bytes 0-1/20', 2],
+  ['bytes 7-8/20', 1],
+  ['bytes 7-7/20', 1],
+  ['bytes 7-8/8', 2],
+])('rejects inconsistent ranges (%s, %i bytes)', async (ContentRange, size) => {
+  const source = storage(vi.fn().mockResolvedValue({ Body: new Uint8Array(size), ContentRange }))
+  await expect(source.getBytes(7, 2)).rejects.toThrow(/range/i)
+})
+
+it.each([[-1, 2], [0, 0], [0.5, 1], [Number.MAX_SAFE_INTEGER, 2]])('validates byte range %i, %i before I/O', async (offset, length) => {
+  const read = vi.fn().mockResolvedValue({ Body: new Uint8Array(1) })
+  await expect(storage(read).getBytes(offset, length)).rejects.toThrow(RangeError)
+  expect(read).not.toHaveBeenCalled()
+})
