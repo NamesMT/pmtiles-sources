@@ -20,7 +20,11 @@ import { ObjectStorageLiteSource } from '@namesmt/pmtiles-sources/sources/object
 ```
 
 Pass an aws-lite S3 client, bucket and object key to `new ObjectStorageLiteSource(s3, 'maps', 'city.pmtiles')`.
+The cache key identifies the bucket and object name separately. An aborted signal prevents new reads and discards late results. The adapter cannot interrupt an aws-lite request already in flight.
+
 For other backends, use `new DynamicSource(key, readRange)`. The callback receives `{ offset, length, signal, etag }` and returns a promise resolving to a PMTiles `RangeResponse`.
+
+For local development, run `pnpm dev` to rebuild both package entries on changes. This replaces the former `stub` command.
 
 ## License [![License][license-src]][license-href]
 [MIT](./LICENSE) License © 2024 [NamesMT](https://github.com/NamesMT)

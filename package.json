@@ -2,7 +2,7 @@
   "name": "@namesmt/pmtiles-sources",
   "type": "module",
   "version": "0.1.1",
-  "packageManager": "pnpm@9.12.1",
+  "packageManager": "pnpm@12.4.1",
   "author": "NamesMT <dangquoctrung123@gmail.com>",
   "license": "MIT",
   "funding": "https://github.com/sponsors/namesmt",
@@ -27,38 +27,31 @@
     "node": ">=20.13.1"
   },
   "scripts": {
-    "stub": "unbuild --stub",
+    "dev": "tsdown --watch",
     "lint": "eslint .",
     "test": "vitest",
     "test:types": "tsc --noEmit",
     "check": "pnpm lint && pnpm test:types && vitest run --coverage",
-    "build": "unbuild",
+    "build": "tsdown",
     "release": "pnpm dlx changelogen@latest --release --push --publish",
     "prepare": "simple-git-hooks",
     "prepublishOnly": "pnpm run build"
   },
   "dependencies": {
-    "@aws-lite/s3-types": "^0.2.6",
-    "pmtiles": "^3.2.0"
+    "@aws-lite/s3-types": "^0.2.8",
+    "pmtiles": "^3.2.1"
   },
   "devDependencies": {
-    "@antfu/eslint-config": "^3.7.3",
-    "@namesmt/utils": "^0.5.6",
-    "@types/node": "^20.16.11",
-    "@vitest/coverage-v8": "^2.1.3",
-    "eslint": "^9.12.0",
-    "lint-staged": "^15.2.10",
-    "simple-git-hooks": "^2.11.1",
-    "std-env": "^3.7.0",
-    "tsx": "^4.19.1",
-    "typescript": "^5.6.3",
-    "unbuild": "^2.0.0",
-    "vitest": "^2.1.3"
-  },
-  "pnpm": {
-    "overrides": {
-      "is-core-module": "npm:@nolyfill/is-core-module@^1"
-    }
+    "@antfu/eslint-config": "^5.4.1",
+    "@types/node": "^20.19.43",
+    "@vitest/coverage-v8": "^4.1.12",
+    "eslint": "^9.39.5",
+    "lint-staged": "^15.5.2",
+    "simple-git-hooks": "^2.14.0",
+    "tsdown": "^0.23.10",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.12"
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm lint-staged"

@@ -51,3 +51,28 @@ it('rejects missing bodies and propagates unrelated storage failures', async () 
   await expect(source.getBytes(0, 1)).rejects.toThrow('Failed to read response body')
   await expect(source.getBytes(0, 1)).rejects.toBe(error)
 })
+
+it('separates bucket and object names in cache keys', () => {
+  const client = {} as AwsLiteS3
+  const a = new ObjectStorageLiteSource(client, 'maps', 'city.pmtiles')
+  const b = new ObjectStorageLiteSource(client, 'map', 'scity.pmtiles')
+  expect(a.getKey()).not.toBe(b.getKey())
+})
+
+it('does not start cancelled reads', async () => {
+  const read = vi.fn()
+  const reason = new Error('cancelled')
+  await expect(storage(read).getBytes(0, 1, AbortSignal.abort(reason))).rejects.toBe(reason)
+  expect(read).not.toHaveBeenCalled()
+})
+
+it('skips body conversion when a request is cancelled during the read', async () => {
+  const controller = new AbortController()
+  const convert = vi.fn()
+  const read = vi.fn().mockResolvedValue({ Body: { transformToByteArray: convert } })
+  const result = storage(read).getBytes(0, 1, controller.signal)
+  const reason = new Error('cancelled')
+  controller.abort(reason)
+  await expect(result).rejects.toBe(reason)
+  expect(convert).not.toHaveBeenCalled()
+})

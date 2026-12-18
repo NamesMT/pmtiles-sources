@@ -9,9 +9,10 @@ export class ObjectStorageLiteSource extends DynamicSource {
     private bucket: string,
     private pmtilesPath: string,
   ) {
-    super(bucket + pmtilesPath, async ({
+    super(JSON.stringify([bucket, pmtilesPath]), async ({
       offset,
       length,
+      signal,
       etag,
     }) => {
       const res = await this.liteS3.GetObject({
@@ -29,6 +30,7 @@ export class ObjectStorageLiteSource extends DynamicSource {
           throw e
         })
 
+      signal?.throwIfAborted()
       const body = await res.Body?.transformToByteArray?.() ?? res.Body
       if (!(body instanceof Uint8Array))
         throw new Error('Failed to read response body')

@@ -4,7 +4,7 @@ export class DynamicSource implements Source {
   constructor(
     public key: string,
     private bytesGetter: (
-      { offset, length, signal, etag }: { offset: number, length: number, signal?: AbortSignal, etag?: string }
+      { offset, length, signal, etag }: { offset: number, length: number, signal?: AbortSignal, etag?: string },
     ) => Promise<RangeResponse>,
   ) {
   }
@@ -19,6 +19,9 @@ export class DynamicSource implements Source {
     signal?: AbortSignal,
     etag?: string,
   ): Promise<RangeResponse> {
-    return this.bytesGetter({ offset, length, signal, etag })
+    signal?.throwIfAborted()
+    const response = await this.bytesGetter({ offset, length, signal, etag })
+    signal?.throwIfAborted()
+    return response
   }
 }
