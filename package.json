@@ -1,7 +1,7 @@
 {
   "name": "@namesmt/pmtiles-sources",
   "type": "module",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "packageManager": "pnpm@12.4.1",
   "author": "NamesMT <dangquoctrung123@gmail.com>",
   "license": "MIT",
