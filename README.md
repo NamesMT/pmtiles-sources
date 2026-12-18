@@ -6,24 +6,21 @@
 [![Bundlejs][bundlejs-src]][bundlejs-href]
 [![jsDocs.io][jsDocs-src]][jsDocs-href]
 
-**pmtiles-sources** is some sources for [pmtiles](https://github.com/namesmt/pmtiles) library.
+Read [PMTiles](https://github.com/protomaps/PMTiles) archives from S3-compatible storage or a custom byte-range reader.
 
 ## Usage
-### Install package:
+
 ```sh
-# pnpm (recommended)
-pnpm install @namesmt/pmtiles-sources
+pnpm add @namesmt/pmtiles-sources
 ```
 
-### Import:
 ```ts
-// ESM
-import { DynamicSource } from '@namesmt/pmtiles-sources/dynamic'
-import { ObjectStorageLiteSource } from '@namesmt/pmtiles-sources/object-storage-lite'
+import { DynamicSource } from '@namesmt/pmtiles-sources/sources/dynamic'
+import { ObjectStorageLiteSource } from '@namesmt/pmtiles-sources/sources/object-storage-lite'
 ```
 
-## Roadmap
-- [ ] Become the legendary 10000x developer
+Pass an aws-lite S3 client, bucket and object key to `new ObjectStorageLiteSource(s3, 'maps', 'city.pmtiles')`.
+For other backends, use `new DynamicSource(key, readRange)`. The callback receives `{ offset, length, signal, etag }` and returns a promise resolving to a PMTiles `RangeResponse`.
 
 ## License [![License][license-src]][license-href]
 [MIT](./LICENSE) License © 2024 [NamesMT](https://github.com/NamesMT)

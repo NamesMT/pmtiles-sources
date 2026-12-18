@@ -2,11 +2,7 @@ import type { AwsLiteS3 } from '@aws-lite/s3-types'
 import { EtagMismatch } from 'pmtiles'
 import { DynamicSource } from './dynamic'
 
-/**
- * This source provide support for S3-compatible object storages.
- * 
- * This class is using `aws-lite` instead of the official `aws-sdk` for minimal overhead if you don't need complex AWS SDK features.
- */
+/** Read PMTiles ranges from S3-compatible storage using aws-lite. */
 export class ObjectStorageLiteSource extends DynamicSource {
   constructor(
     private liteS3: AwsLiteS3,
@@ -23,24 +19,27 @@ export class ObjectStorageLiteSource extends DynamicSource {
         Key: this.pmtilesPath,
         Range: `bytes=${offset}-${offset + length - 1}`,
 
-        // This workaround is needed because a aws-lite will throw if etag passed in but is `undefined`
+        // aws-lite rejects an explicit undefined IfMatch.
         ...(etag ? { IfMatch: etag } : {}),
       })
         .catch((e) => {
-          if (e instanceof Error && (e as Error).name === 'PreconditionFailed') {
+          if (e instanceof Error && e.name === 'PreconditionFailed') {
             throw new EtagMismatch()
           }
           throw e
         })
 
-      // Trying to extract ArrayBuffer from the response body
-      const arrBuf = (((await res.Body?.transformToByteArray?.()) || res.Body) as any)?.buffer as ArrayBuffer
-
-      if (!arrBuf)
+      const body = await res.Body?.transformToByteArray?.() ?? res.Body
+      if (!(body instanceof Uint8Array))
         throw new Error('Failed to read response body')
 
+      // Node buffers may share an allocation with unrelated data.
+      const data = body.byteOffset === 0 && body.byteLength === body.buffer.byteLength && body.buffer instanceof ArrayBuffer
+        ? body.buffer
+        : new Uint8Array(body).buffer
+
       return {
-        data: arrBuf,
+        data,
         etag: res.ETag,
         expires: res.ExpiresString,
         cacheControl: res.CacheControl,
