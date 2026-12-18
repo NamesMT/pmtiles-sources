@@ -31,3 +31,23 @@ it('translates a failed conditional read to a PMTiles mismatch', async () => {
   await expect(storage(getObject).getBytes(0, 1, undefined, 'old')).rejects.toBeInstanceOf(EtagMismatch)
   expect(getObject).toHaveBeenCalledWith(expect.objectContaining({ IfMatch: 'old' }))
 })
+
+it('preserves the range and cache metadata from an SDK stream', async () => {
+  const bytes = new Uint8Array([1, 2, 3])
+  const getObject = vi.fn().mockResolvedValue({
+    Body: { transformToByteArray: async () => bytes },
+    CacheControl: 'max-age=60',
+    ExpiresString: 'Wed, 21 Oct 2015 07:28:00 GMT',
+  })
+  const response = await storage(getObject).getBytes(0, 3)
+  expect(response.data).toBe(bytes.buffer)
+  expect(response.cacheControl).toBe('max-age=60')
+  expect(response.expires).toBe('Wed, 21 Oct 2015 07:28:00 GMT')
+})
+
+it('rejects missing bodies and propagates unrelated storage failures', async () => {
+  const error = new Error('storage unavailable')
+  const source = storage(vi.fn().mockResolvedValueOnce({}).mockRejectedValueOnce(error))
+  await expect(source.getBytes(0, 1)).rejects.toThrow('Failed to read response body')
+  await expect(source.getBytes(0, 1)).rejects.toBe(error)
+})
