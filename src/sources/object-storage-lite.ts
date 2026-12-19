@@ -5,8 +5,12 @@ import { DynamicSource } from './dynamic'
 function checkRange(range: string | undefined, offset: number, length: number, size: number) {
   if (size > length)
     throw new Error('Storage returned more than the requested byte range')
-  if (range === undefined)
+  if (range === undefined) {
+    // Only the initial archive probe may read past EOF without evidence of the total size.
+    if (size === 0 || (offset !== 0 && size < length))
+      throw new Error('Storage returned an incomplete byte range')
     return
+  }
 
   const match = /^bytes (\d+)-(\d+)\/(\d+|\*)$/i.exec(range)
   const total = match?.[3] === '*' ? Infinity : Number(match?.[3])

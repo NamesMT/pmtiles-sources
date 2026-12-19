@@ -89,6 +89,8 @@ it('rejects stale bytes if storage ignores IfMatch', async () => {
 
 it.each([
   [undefined, 5],
+  [undefined, 0],
+  [undefined, 1],
   ['bytes 0-1/20', 2],
   ['bytes 7-8/20', 1],
   ['bytes 7-7/20', 1],
@@ -102,4 +104,9 @@ it.each([[-1, 2], [0, 0], [0.5, 1], [Number.MAX_SAFE_INTEGER, 2]])('validates by
   const read = vi.fn().mockResolvedValue({ Body: new Uint8Array(1) })
   await expect(storage(read).getBytes(offset, length)).rejects.toThrow(RangeError)
   expect(read).not.toHaveBeenCalled()
+})
+
+it('allows a short initial read without Content-Range for small archives', async () => {
+  const source = storage(vi.fn().mockResolvedValue({ Body: new Uint8Array(512) }))
+  expect((await source.getBytes(0, 16384)).data.byteLength).toBe(512)
 })
