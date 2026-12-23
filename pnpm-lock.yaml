@@ -168,14 +168,13 @@ overrides:
 importers:
 
   .:
-    dependencies:
-      '@aws-lite/s3-types':
-        specifier: ^0.2.8
-        version: 0.2.8
     devDependencies:
       '@antfu/eslint-config':
         specifier: ^5.4.1
         version: 5.4.1(@typescript-eslint/typescript-estree@8.76.0(supports-color@7.2.0)(typescript@6.0.3))(@typescript-eslint/utils@8.76.0(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(@vue/compiler-sfc@3.5.47)(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)(vitest@4.1.12)
+      '@aws-lite/s3-types':
+        specifier: ^0.2.8
+        version: 0.2.8
       '@types/node':
         specifier: ^20.19.43
         version: 20.19.43
