@@ -189,3 +189,9 @@ it('clears the time limit once a read settles', async () => {
     vi.useRealTimers()
   }
 })
+
+it('uses a custom key when sources on different endpoints share a cache', () => {
+  const source = storage(vi.fn())
+  source.key = 'eu:maps/city.pmtiles'
+  expect(source.getKey()).toBe('eu:maps/city.pmtiles')
+})
