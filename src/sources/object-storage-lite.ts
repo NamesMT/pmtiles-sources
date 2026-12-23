@@ -26,6 +26,34 @@ function expiry(value: string | Date | undefined) {
   return value instanceof Date ? value.toUTCString() : value
 }
 
+/**
+ * With `rawResponsePayload`, aws-lite also leaves error bodies undecoded and copies them onto the error,
+ * one property per byte. Put back the code and message it reports for decoded S3 errors.
+ */
+function restoreError(error: Error & Record<string, unknown>) {
+  const bytes: number[] = []
+  for (let i = 0; typeof error[i] === 'number'; i++) {
+    bytes.push(error[i] as number)
+    delete error[i]
+  }
+  if (!bytes.length)
+    return
+
+  const body = new TextDecoder().decode(new Uint8Array(bytes))
+  let message = body
+  if (body.includes('<Error>')) {
+    for (const [, name, value] of body.matchAll(/<(\w+)>([^<]*)<\/\1>/g)) {
+      if (name === 'Message')
+        message = value
+      else if (name === 'Code')
+        error.name = error.code = value
+      else
+        error[name] = value
+    }
+  }
+  error.message = error.message.replace(/unknown error$/, () => message)
+}
+
 /** Read PMTiles ranges from S3-compatible storage using aws-lite. */
 export class ObjectStorageLiteSource extends DynamicSource {
   constructor(
@@ -48,12 +76,16 @@ export class ObjectStorageLiteSource extends DynamicSource {
         Key: this.pmtilesPath,
         Range: `bytes=${offset}-${end}`,
 
+        // Otherwise aws-lite parses the bytes as text, JSON or XML when the object's Content-Type says so.
+        rawResponsePayload: true,
         // aws-lite rejects an explicit undefined IfMatch.
         ...(etag ? { IfMatch: etag } : {}),
       })
         .catch((e) => {
-          if (e instanceof Error && e.name === 'PreconditionFailed') {
-            throw new EtagMismatch()
+          if (e instanceof Error) {
+            restoreError(e as Error & Record<string, unknown>)
+            if (e.name === 'PreconditionFailed' || (e as { statusCode?: number }).statusCode === 412)
+              throw new EtagMismatch()
           }
           throw e
         })

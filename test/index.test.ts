@@ -21,7 +21,7 @@ it('returns only the requested bytes from a pooled buffer', async () => {
   const body = new Uint8Array([99, 1, 2, 99]).subarray(1, 3)
   const getObject = vi.fn().mockResolvedValue({ Body: body, ETag: 'v1' })
   const response = await storage(getObject).getBytes(7, 2)
-  expect(getObject).toHaveBeenCalledWith({ Bucket: 'maps', Key: 'city.pmtiles', Range: 'bytes=7-8' })
+  expect(getObject).toHaveBeenCalledWith({ Bucket: 'maps', Key: 'city.pmtiles', Range: 'bytes=7-8', rawResponsePayload: true })
   expect(response.etag).toBe('v1')
   expect([...new Uint8Array(response.data)]).toEqual([1, 2])
 })
@@ -30,6 +30,35 @@ it('translates a failed conditional read to a PMTiles mismatch', async () => {
   const getObject = vi.fn().mockRejectedValue(Object.assign(new Error('ETag changed'), { name: 'PreconditionFailed' }))
   await expect(storage(getObject).getBytes(0, 1, undefined, 'old')).rejects.toBeInstanceOf(EtagMismatch)
   expect(getObject).toHaveBeenCalledWith(expect.objectContaining({ IfMatch: 'old' }))
+})
+
+// With rawResponsePayload, aws-lite copies an error body onto the error one byte at a time.
+function rawError(statusCode: number, body: string) {
+  return Object.assign(new Error('@aws-lite/client: S3.GetObject: unknown error'), { statusCode }, new TextEncoder().encode(body))
+}
+
+it('recognises a failed conditional read from an undecoded response', async () => {
+  const getObject = vi.fn().mockRejectedValue(rawError(412, ''))
+  await expect(storage(getObject).getBytes(0, 1, undefined, 'old')).rejects.toBeInstanceOf(EtagMismatch)
+})
+
+it('restores the storage error from an undecoded response', async () => {
+  const body = '<?xml version="1.0"?>\n<Error><Code>NoSuchKey</Code><Message>The key does not exist.</Message><RequestId>R1</RequestId></Error>'
+  const error = await storage(vi.fn().mockRejectedValue(rawError(404, body))).getBytes(0, 1).catch(e => e)
+  expect(error).toMatchObject({
+    name: 'NoSuchKey',
+    code: 'NoSuchKey',
+    statusCode: 404,
+    RequestId: 'R1',
+    message: '@aws-lite/client: S3.GetObject: The key does not exist.',
+  })
+  expect(error).not.toHaveProperty('0')
+})
+
+it('keeps the text of an undecoded error that is not S3 XML', async () => {
+  const error = await storage(vi.fn().mockRejectedValue(rawError(403, 'blocked by proxy'))).getBytes(0, 1).catch(e => e)
+  expect(error.name).toBe('Error')
+  expect(error.message).toBe('@aws-lite/client: S3.GetObject: blocked by proxy')
 })
 
 it('preserves the range and cache metadata from an SDK stream', async () => {
