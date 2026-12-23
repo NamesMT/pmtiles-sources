@@ -44,6 +44,7 @@
     "@aws-lite/s3-types": "^0.2.8",
     "@types/node": "^20.19.43",
     "@vitest/coverage-v8": "^4.1.12",
+    "changelogen": "0.6.2",
     "eslint": "^9.39.5",
     "lint-staged": "^15.5.2",
     "pmtiles": "^4.5.0",
