@@ -26,6 +26,11 @@ function expiry(value: string | Date | undefined) {
   return value instanceof Date ? value.toUTCString() : value
 }
 
+function quoteEtag(etag: string) {
+  // aws-lite strips the quotes from response ETags, but If-Match requires them.
+  return /^(?:W\/)?"/.test(etag) ? etag : `"${etag}"`
+}
+
 /**
  * With `rawResponsePayload`, aws-lite also leaves error bodies undecoded and copies them onto the error,
  * one property per byte. Put back the code and message it reports for decoded S3 errors.
@@ -79,7 +84,7 @@ export class ObjectStorageLiteSource extends DynamicSource {
         // Otherwise aws-lite parses the bytes as text, JSON or XML when the object's Content-Type says so.
         rawResponsePayload: true,
         // aws-lite rejects an explicit undefined IfMatch.
-        ...(etag ? { IfMatch: etag } : {}),
+        ...(etag ? { IfMatch: quoteEtag(etag) } : {}),
       })
         .catch((e) => {
           if (e instanceof Error) {

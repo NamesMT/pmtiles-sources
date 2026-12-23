@@ -29,13 +29,19 @@ it('returns only the requested bytes from a pooled buffer', async () => {
 it('translates a failed conditional read to a PMTiles mismatch', async () => {
   const getObject = vi.fn().mockRejectedValue(Object.assign(new Error('ETag changed'), { name: 'PreconditionFailed' }))
   await expect(storage(getObject).getBytes(0, 1, undefined, 'old')).rejects.toBeInstanceOf(EtagMismatch)
-  expect(getObject).toHaveBeenCalledWith(expect.objectContaining({ IfMatch: 'old' }))
+  expect(getObject).toHaveBeenCalledWith(expect.objectContaining({ IfMatch: '"old"' }))
 })
 
 // With rawResponsePayload, aws-lite copies an error body onto the error one byte at a time.
 function rawError(statusCode: number, body: string) {
   return Object.assign(new Error('@aws-lite/client: S3.GetObject: unknown error'), { statusCode }, new TextEncoder().encode(body))
 }
+
+it.each([['v1', '"v1"'], ['"v1"', '"v1"'], ['W/"v1"', 'W/"v1"']])('sends the ETag %s as a valid If-Match header', async (etag, IfMatch) => {
+  const getObject = vi.fn().mockResolvedValue({ Body: new Uint8Array(1), ETag: etag })
+  expect((await storage(getObject).getBytes(0, 1, undefined, etag)).etag).toBe(etag)
+  expect(getObject).toHaveBeenCalledWith(expect.objectContaining({ IfMatch }))
+})
 
 it('recognises a failed conditional read from an undecoded response', async () => {
   const getObject = vi.fn().mockRejectedValue(rawError(412, ''))
