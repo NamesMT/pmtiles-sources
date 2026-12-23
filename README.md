@@ -22,7 +22,9 @@ import { ObjectStorageLiteSource } from '@namesmt/pmtiles-sources/sources/object
 ```
 
 Pass an aws-lite S3 client, bucket and object key to `new ObjectStorageLiteSource(s3, 'maps', 'city.pmtiles')`.
-The cache key identifies the bucket and object name separately. An aborted signal prevents new reads and rejects pending ones at once. The aws-lite request itself cannot be interrupted, so it finishes in the background and its result is discarded.
+The cache key identifies the bucket and object name separately, but not the endpoint or account. If sources from different endpoints share one PMTiles cache, give each its own key: `source.key = 'eu:maps/city.pmtiles'`.
+
+An aborted signal prevents new reads and rejects pending ones at once. The aws-lite request itself cannot be interrupted, so it finishes in the background and its result is discarded.
 
 Each storage read is limited to 60 seconds, because aws-lite has no timeout of its own. Change it with a fourth argument, `{ timeoutMs: 10_000 }`.
 
