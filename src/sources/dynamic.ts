@@ -20,8 +20,23 @@ export class DynamicSource implements Source {
     etag?: string,
   ): Promise<RangeResponse> {
     signal?.throwIfAborted()
-    const response = await this.bytesGetter({ offset, length, signal, etag })
-    signal?.throwIfAborted()
-    return response
+    const read = this.bytesGetter({ offset, length, signal, etag })
+    if (!signal)
+      return read
+
+    // Readers may ignore the signal, so a stalled read must not hold the caller.
+    let onAbort!: () => void
+    const aborted = new Promise<never>((_, reject) => {
+      onAbort = () => reject(signal.reason)
+      signal.addEventListener('abort', onAbort, { once: true })
+    })
+    try {
+      const response = await Promise.race([read, aborted])
+      signal.throwIfAborted()
+      return response
+    }
+    finally {
+      signal.removeEventListener('abort', onAbort)
+    }
   }
 }
