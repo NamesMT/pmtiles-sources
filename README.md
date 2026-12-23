@@ -11,8 +11,10 @@ Read [PMTiles](https://github.com/protomaps/PMTiles) archives from S3-compatible
 ## Usage
 
 ```sh
-pnpm add @namesmt/pmtiles-sources
+pnpm add @namesmt/pmtiles-sources pmtiles
 ```
+
+`pmtiles` 3 and 4 are supported. It is a peer dependency because PMTiles only reloads a replaced archive when both packages share one copy.
 
 ```ts
 import { DynamicSource } from '@namesmt/pmtiles-sources/sources/dynamic'
