@@ -157,3 +157,35 @@ it('releases the caller when a signal aborts a stalled read', async () => {
   controller.abort(reason)
   await expect(stalled).rejects.toBe(reason)
 })
+
+it('rejects a stalled storage read after the time limit', async () => {
+  vi.useFakeTimers()
+  try {
+    const getObject = vi.fn().mockReturnValue(new Promise(() => {}))
+    const stalled = expect(storage(getObject).getBytes(0, 1)).rejects.toMatchObject({ name: 'TimeoutError' })
+    await vi.advanceTimersByTimeAsync(60_000)
+    await stalled
+
+    const client = { GetObject: getObject } as unknown as AwsLiteS3
+    const custom = expect(new ObjectStorageLiteSource(client, 'maps', 'city.pmtiles', { timeoutMs: 5 }).getBytes(0, 1)).rejects.toThrow('5 ms')
+    await vi.advanceTimersByTimeAsync(5)
+    await custom
+
+    void new ObjectStorageLiteSource(client, 'maps', 'city.pmtiles', { timeoutMs: Infinity }).getBytes(0, 1)
+    expect(vi.getTimerCount()).toBe(0)
+  }
+  finally {
+    vi.useRealTimers()
+  }
+})
+
+it('clears the time limit once a read settles', async () => {
+  vi.useFakeTimers()
+  try {
+    await storage(vi.fn().mockResolvedValue({ Body: new Uint8Array(1) })).getBytes(0, 1)
+    expect(vi.getTimerCount()).toBe(0)
+  }
+  finally {
+    vi.useRealTimers()
+  }
+})

@@ -1,4 +1,5 @@
 import type { AwsLiteS3 } from '@aws-lite/s3-types'
+import type { RangeResponse } from 'pmtiles'
 import { EtagMismatch } from 'pmtiles'
 import { DynamicSource } from './dynamic'
 
@@ -59,12 +60,36 @@ function restoreError(error: Error & Record<string, unknown>) {
   error.message = error.message.replace(/unknown error$/, () => message)
 }
 
+/** aws-lite has no request timeout and never settles when a connection stalls or is cut mid-body. */
+async function withTimeLimit<T>(read: Promise<T>, ms: number): Promise<T> {
+  // setTimeout fires at once for delays above 2^31-1, including Infinity.
+  if (ms > 2 ** 31 - 1)
+    return read
+
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(Object.assign(new Error(`Storage read took longer than ${ms} ms`), { name: 'TimeoutError' })), ms)
+  })
+  try {
+    return await Promise.race([read, limit])
+  }
+  finally {
+    clearTimeout(timer)
+  }
+}
+
+export interface ObjectStorageLiteOptions {
+  /** Longest time for one range read, including aws-lite retries. `Infinity` disables it. Default: 60000. */
+  timeoutMs?: number
+}
+
 /** Read PMTiles ranges from S3-compatible storage using aws-lite. */
 export class ObjectStorageLiteSource extends DynamicSource {
   constructor(
     private liteS3: AwsLiteS3,
     private bucket: string,
     private pmtilesPath: string,
+    private options: ObjectStorageLiteOptions = {},
   ) {
     super(JSON.stringify([bucket, pmtilesPath]), async ({
       offset,
@@ -117,5 +142,9 @@ export class ObjectStorageLiteSource extends DynamicSource {
         cacheControl: res.CacheControl,
       }
     })
+  }
+
+  override getBytes(offset: number, length: number, signal?: AbortSignal, etag?: string): Promise<RangeResponse> {
+    return withTimeLimit(super.getBytes(offset, length, signal, etag), this.options.timeoutMs ?? 60_000)
   }
 }
