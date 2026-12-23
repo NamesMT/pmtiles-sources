@@ -145,3 +145,15 @@ it('allows a short initial read without Content-Range for small archives', async
   const source = storage(vi.fn().mockResolvedValue({ Body: new Uint8Array(512) }))
   expect((await source.getBytes(0, 16384)).data.byteLength).toBe(512)
 })
+
+it('releases the caller when a signal aborts a stalled read', async () => {
+  const controller = new AbortController()
+  const reason = new Error('cancelled')
+  const removed = vi.spyOn(controller.signal, 'removeEventListener')
+  const source = new DynamicSource('map', vi.fn().mockReturnValueOnce(new Promise(() => {})).mockResolvedValue({ data: new ArrayBuffer(1) }))
+  const stalled = source.getBytes(0, 1, controller.signal)
+  await source.getBytes(0, 1, controller.signal)
+  expect(removed).toHaveBeenCalledOnce()
+  controller.abort(reason)
+  await expect(stalled).rejects.toBe(reason)
+})

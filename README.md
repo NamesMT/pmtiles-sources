@@ -22,7 +22,7 @@ import { ObjectStorageLiteSource } from '@namesmt/pmtiles-sources/sources/object
 ```
 
 Pass an aws-lite S3 client, bucket and object key to `new ObjectStorageLiteSource(s3, 'maps', 'city.pmtiles')`.
-The cache key identifies the bucket and object name separately. An aborted signal prevents new reads and discards late results. The adapter cannot interrupt an aws-lite request already in flight.
+The cache key identifies the bucket and object name separately. An aborted signal prevents new reads and rejects pending ones at once. The aws-lite request itself cannot be interrupted, so it finishes in the background and its result is discarded.
 
 Offsets must be nonnegative safe integers and lengths must be positive. The adapter checks returned range headers against the bytes received, accepts short reads at the end of an archive and raises PMTiles `EtagMismatch` if storage returns a different object version. Cache metadata includes the storage expiry header.
 
