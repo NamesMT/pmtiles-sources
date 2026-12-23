@@ -40,11 +40,9 @@
   "peerDependencies": {
     "pmtiles": "^3.0.0 || ^4.0.0"
   },
-  "dependencies": {
-    "@aws-lite/s3-types": "^0.2.8"
-  },
   "devDependencies": {
     "@antfu/eslint-config": "^5.4.1",
+    "@aws-lite/s3-types": "^0.2.8",
     "@types/node": "^20.19.43",
     "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^9.39.5",

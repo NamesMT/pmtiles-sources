@@ -1,7 +1,24 @@
-import type { AwsLiteS3 } from '@aws-lite/s3-types'
 import type { RangeResponse } from 'pmtiles'
 import { EtagMismatch } from 'pmtiles'
 import { DynamicSource } from './dynamic'
+
+/** The part of an aws-lite S3 client that this source uses. Clients typed as `AwsLiteS3` satisfy it. */
+export interface S3GetObject {
+  GetObject: (input: {
+    Bucket: string
+    Key: string
+    Range: string
+    IfMatch?: string
+    rawResponsePayload?: boolean
+  }) => Promise<{
+    Body?: unknown
+    ETag?: string
+    ContentRange?: string
+    CacheControl?: string
+    Expires?: string | Date
+    ExpiresString?: string
+  }>
+}
 
 function checkRange(range: string | undefined, offset: number, length: number, size: number) {
   if (size > length)
@@ -86,7 +103,7 @@ export interface ObjectStorageLiteOptions {
 /** Read PMTiles ranges from S3-compatible storage using aws-lite. */
 export class ObjectStorageLiteSource extends DynamicSource {
   constructor(
-    private liteS3: AwsLiteS3,
+    private liteS3: S3GetObject,
     private bucket: string,
     private pmtilesPath: string,
     private options: ObjectStorageLiteOptions = {},
@@ -124,7 +141,7 @@ export class ObjectStorageLiteSource extends DynamicSource {
       if (etag && res.ETag && etag !== res.ETag)
         throw new EtagMismatch()
 
-      const body = await res.Body?.transformToByteArray?.() ?? res.Body
+      const body = await (res.Body as { transformToByteArray?: () => Promise<Uint8Array> } | undefined)?.transformToByteArray?.() ?? res.Body
       if (!(body instanceof Uint8Array))
         throw new Error('Failed to read response body')
 
