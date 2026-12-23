@@ -2,7 +2,7 @@
   "name": "@namesmt/pmtiles-sources",
   "type": "module",
   "version": "0.2.0",
-  "packageManager": "pnpm@12.4.1",
+  "packageManager": "pnpm@12.30.1",
   "author": "NamesMT <dangquoctrung123@gmail.com>",
   "license": "MIT",
   "funding": "https://github.com/sponsors/namesmt",
