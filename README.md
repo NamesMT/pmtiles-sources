@@ -21,6 +21,8 @@ import { DynamicSource } from '@namesmt/pmtiles-sources/sources/dynamic'
 import { ObjectStorageLiteSource } from '@namesmt/pmtiles-sources/sources/object-storage-lite'
 ```
 
+For TypeScript, also run `pnpm add -D @aws-lite/s3-types` and add `import type {} from '@aws-lite/s3-types'`, which types `aws.S3`.
+
 Pass an aws-lite S3 client, bucket and object key to `new ObjectStorageLiteSource(s3, 'maps', 'city.pmtiles')`.
 The cache key identifies the bucket and object name separately, but not the endpoint or account. If sources from different endpoints share one PMTiles cache, give each its own key: `source.key = 'eu:maps/city.pmtiles'`.
 
@@ -28,11 +30,13 @@ An aborted signal prevents new reads and rejects pending ones at once. The aws-l
 
 Each storage read is limited to 60 seconds, because aws-lite has no timeout of its own. Change it with a fourth argument, `{ timeoutMs: 10_000 }`.
 
+PMTiles caches a failed header read. After one, create a new `PMTiles` instance.
+
 Offsets must be nonnegative safe integers and lengths must be positive. The adapter checks returned range headers against the bytes received, accepts short reads at the end of an archive and raises PMTiles `EtagMismatch` if storage returns a different object version. Cache metadata includes the storage expiry header.
 
 For other backends, use `new DynamicSource(key, readRange)`. The callback receives `{ offset, length, signal, etag }` and returns a promise resolving to a PMTiles `RangeResponse`.
 
-For local development, run `pnpm dev` to rebuild both package entries on changes. This replaces the former `stub` command.
+For local development, run `pnpm dev` to rebuild both package entries on changes.
 
 ## Releasing
 
